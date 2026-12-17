@@ -101,6 +101,8 @@ await fs.writeFile(path.join(dist,'robots.txt'),indexable?`User-agent: *\nAllow:
 await fs.writeFile(path.join(dist,'sitemap.xml'),`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${pages.map(p=>`<url><loc>${esc(origin+p.url)}</loc><lastmod>${contentDate}</lastmod></url>`).join('')}</urlset>`);
 // GitHub Pages reads the custom domain from CNAME on the published branch: keep it in dist so a deploy never drops it.
 if(indexable)await fs.writeFile(path.join(dist,'CNAME'),new URL(origin).host);
+// Search Console ownership files (URL-prefix property): Google revokes ownership if the file disappears, so the build writes them on every deploy.
+for(const name of config.googleSiteVerification||[]){if(!/^google[0-9a-f]{16}\.html$/.test(name))throw Error('site.config.json: invalid googleSiteVerification file '+name);await fs.writeFile(path.join(dist,name),`google-site-verification: ${name}`);}
 const unused=Object.keys(descriptions).filter(id=>!pages.some(p=>p.id===id));if(unused.length)throw Error('Meta descriptions for unknown pages: '+unused.join(', '));
 await fs.writeFile(path.join(root,'page-manifest.json'),JSON.stringify({generatedAt:contentDate,localOnly:!indexable,origin,pages:manifest},null,2));
 const workflowCoverage=coverage(inventory,pages);if(workflowCoverage.some(w=>w.pageIds.length===0))throw Error('Uncovered workflow');
